@@ -1,3 +1,7 @@
+// Decode the input as latin1 so every byte maps to exactly one character.
+// Split the text on LF only, then drop the single empty piece left by a trailing LF.
+// An empty input stays empty; otherwise reverse the list of lines in place.
+// Join the lines with LF endings plus one final LF and write synchronously as latin1.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const inputDir = process.env.MAKEFUN_INPUT_DIR || "/input";
