@@ -7,9 +7,7 @@ const inputName = readdirSync(inputDir).find((entry) => entry.endsWith(".in"))!;
 const input = readFileSync(join(inputDir, inputName));
 const lineFeed = Buffer.from([0x0a]);
 
-function reversedLineBytes(data: Buffer): Buffer {
-  if (data.length === 0) return Buffer.alloc(0);
-
+function splitLines(data: Buffer): Buffer[] {
   const lines: Buffer[] = [];
   let lineStart = 0;
 
@@ -24,6 +22,13 @@ function reversedLineBytes(data: Buffer): Buffer {
     lines.push(data.subarray(lineStart));
   }
 
+  return lines;
+}
+
+function reversedLineBytes(data: Buffer): Buffer {
+  if (data.length === 0) return Buffer.alloc(0);
+
+  const lines = splitLines(data);
   const outputParts: Buffer[] = [];
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     outputParts.push(lines[index], lineFeed);
