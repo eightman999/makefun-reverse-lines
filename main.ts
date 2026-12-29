@@ -1,19 +1,36 @@
-// Decode the input as latin1 so every byte maps to exactly one character.
-// This is byte-exact for arbitrary UTF-8 text because each byte maps to the character of the same code point, so multi-byte characters, byte-order marks and NUL bytes survive untouched, and re-encoding as latin1 restores the original bytes.
-// Split the text on LF only, then drop the single empty piece left by a trailing LF.
-// An empty input stays empty; otherwise reverse the list of lines in place.
-// Join the lines with LF endings plus one final LF and write synchronously as latin1.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 const inputDir = process.env.MAKEFUN_INPUT_DIR || "/input";
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-const name = readdirSync(inputDir).find((file) => file.endsWith(".in"))!;
-const text = readFileSync(join(inputDir, name), "latin1");
-let out = "";
-if (text !== "") {
-  const lines = text.split("\n");
-  if (lines[lines.length - 1] === "") lines.pop();
-  lines.reverse();
-  out = lines.join("\n") + "\n";
+const inputName = readdirSync(inputDir).find((entry) => entry.endsWith(".in"))!;
+const input = readFileSync(join(inputDir, inputName));
+const lineFeed = Buffer.from([0x0a]);
+
+function reversedLineBytes(data: Buffer): Buffer {
+  if (data.length === 0) return Buffer.alloc(0);
+
+  const lines: Buffer[] = [];
+  let lineStart = 0;
+
+  for (let position = 0; position < data.length; position += 1) {
+    if (data[position] === 0x0a) {
+      lines.push(data.subarray(lineStart, position));
+      lineStart = position + 1;
+    }
+  }
+
+  if (lineStart < data.length) {
+    lines.push(data.subarray(lineStart));
+  }
+
+  const outputParts: Buffer[] = [];
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    outputParts.push(lines[index], lineFeed);
+  }
+
+  return Buffer.concat(outputParts);
 }
-writeFileSync(join(outputDir, name.replace(/\.in$/, ".out")), out, "latin1");
+
+const outputName = inputName.replace(/\.in$/, ".out");
+writeFileSync(join(outputDir, outputName), reversedLineBytes(input));
